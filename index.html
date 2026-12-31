@@ -5,454 +5,83 @@
 <title>롤링페이퍼 만들기</title>
 <meta name="claude:search" content="엑셀 명단으로 손글씨 롤링페이퍼를 만드는 도구. 제목과 부제를 입력하고 이름·내용이 적힌 엑셀을 올리면 크레용 테두리, 하트, 구름, 말풍선 모양 칸에 메시지가 자동 배치된다. 모양과 색, 자리를 바꾸고 PNG나 PDF로 저장한다. Rolling paper, group card, farewell card maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
 <link id="gf" rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cute+Font&family=Gaegu:wght@700&family=Gamja+Flower&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Pen+Script&family=Poor+Story&family=Single+Day&display=swap">
-<style>
-:root{--ground:#ffd43b;--ink:#20264d;--red:#d92b4b;--line:#20264d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ground);color:var(--ink);color-scheme:light;font:16px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 110px}
-h1{font:400 clamp(34px,5vw,48px)/1.05 "Gamja Flower","Malgun Gothic",cursive;margin:0 0 18px}
-h2{font:400 30px/1.1 "Gamja Flower","Malgun Gothic",cursive;margin:0}
-.work{display:grid;gap:24px;align-items:start}
-@media(min-width:680px){.work{grid-template-columns:minmax(0,280px) minmax(0,1fr)}}
-@media(min-width:1000px){.work{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
-.panel{display:grid;gap:14px;background:#fff;border-radius:14px;padding:18px}
-label{display:grid;gap:4px;font-weight:600;font-size:15px}
-input,textarea,select{width:100%;min-height:44px;font:400 16px/1.5 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1.5px solid #8b90ad;border-radius:8px;padding:8px 10px}
-textarea{resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button,.file{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;font:600 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
-button:hover,.file:hover{background:#fff3c0}
-button:disabled{opacity:.45;cursor:default}
-.main{background:var(--red);border-color:var(--red);color:#fff}
-.main:hover{background:#b81f3c}
-:focus-visible,.file:focus-within{outline:3px solid #2f6bff;outline-offset:2px}
-.file{position:relative;min-height:76px;border-style:dashed;border-width:2px;text-align:center}
-.file.over{background:#ffe88a}
-.file input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-#msg{margin:0;font-size:15px}
-#fontmsg{margin:0 0 12px;font-size:15px}
-#msg:empty,#fontmsg:empty,#warn:empty,#sampleNote[hidden]{display:none}
-#warn{margin:0 0 12px;background:#fff;border-radius:8px;padding:8px 12px;color:#a3132f;font-size:15px}
-#pages{display:grid;gap:22px}
-#pages canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 3px 0 #d9a900,0 14px 30px #7a5c0040;cursor:pointer}
-.listhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:40px 0 14px}
-.listhead h2{margin-right:auto}
-#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
-.row{background:#fff;border-radius:12px;padding:12px;display:grid;gap:8px}
-.row.on{outline:3px solid var(--red)}
-.row div{display:flex;gap:8px}
-.row button{padding:8px 12px;flex:none}
-#pick{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:5}
-#pick[hidden]{display:none}
-#pick b{padding:0 6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pick button{border-color:#fff}
-#colpick{display:grid;gap:10px}
-#colpick[hidden]{display:none}
-</style>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<main>
-<h1>롤링페이퍼 만들기</h1>
-<div class="work">
-  <section class="panel" aria-label="내용 입력">
-    <label>타이틀<input id="title" maxlength="60" autocomplete="off"></label>
-    <label>서브타이틀<input id="sub" maxlength="120" autocomplete="off"></label>
+<header class="topbar">
+  <h1 class="brand">롤링페이퍼 만들기</h1>
+  <button id="png" type="button" class="btn btn-save">PNG 저장</button>
+  <button id="pdf" type="button" class="btn btn-save">PDF 저장</button>
+  <div id="prog" class="progress" aria-hidden="true"><div class="progress-bar" style="width:0"></div></div>
+</header>
+
+<aside class="side" aria-label="설정">
+  <section>
+    <h2>데이터 가져오기</h2>
     <div class="file" id="drop"><span>엑셀 파일 올리기<br><small>xlsx, xls, csv</small></span><input id="file" type="file" accept=".xlsx,.xls,.csv,.tsv" aria-label="엑셀 파일 올리기"></div>
-    <textarea id="paste" rows="2" aria-label="엑셀에서 복사한 이름과 내용 붙여넣기" placeholder="또는 엑셀에서 이름·내용 칸을 복사해 여기에 붙여넣기"></textarea>
-    <div id="colpick" hidden>
-      <label id="sheetL">시트<select id="sheet"></select></label>
-      <div class="two"><label>이름 열<select id="cName"></select></label><label>내용 열<select id="cText"></select></label></div>
-    </div>
+    <textarea id="paste" class="form-control mt-2" rows="2" aria-label="엑셀에서 복사한 칸 붙여넣기" placeholder="또는 엑셀에서 복사한 칸을 여기에 붙여넣기"></textarea>
     <p id="msg" role="status"></p>
-    <div class="two">
-      <label>용지<select id="paper"><option value="A4p">A4 세로</option><option value="A4l">A4 가로</option><option value="A3p">A3 세로</option><option value="A3l">A3 가로</option></select></label>
-      <label>장수<select id="count"><option value="0">자동</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></label>
-    </div>
-    <label>색감<select id="tone"><option value="bright">알록달록</option><option value="pastel">파스텔</option><option value="calm">차분하게</option></select></label>
   </section>
-  <section aria-label="미리보기">
-    <div class="bar">
-      <button id="shuffle">다시 섞기</button>
-      <button id="undo" disabled>되돌리기</button>
-      <button id="png" class="main">PNG 저장</button>
-      <button id="pdf" class="main">PDF 저장</button>
+  <section>
+    <h2>제목</h2>
+    <label class="form-label" for="title">타이틀</label>
+    <input id="title" class="form-control mb-2" maxlength="60" autocomplete="off">
+    <label class="form-label" for="sub">서브타이틀</label>
+    <input id="sub" class="form-control" maxlength="120" autocomplete="off">
+  </section>
+  <section>
+    <h2>용지와 색</h2>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label" for="paper">용지</label><select id="paper" class="form-select"><option value="A4p">A4 세로</option><option value="A4l">A4 가로</option><option value="A3p">A3 세로</option><option value="A3l">A3 가로</option></select></div>
+      <div class="col-6"><label class="form-label" for="count">장수</label><select id="count" class="form-select"><option value="0">자동</option></select></div>
+      <div class="col-12"><label class="form-label" for="tone">색감</label><select id="tone" class="form-select"><option value="bright">알록달록</option><option value="pastel">파스텔</option><option value="calm">차분하게</option></select></div>
     </div>
-    <p id="fontmsg" role="status"></p>
-    <p id="warn" role="status"></p>
+  </section>
+</aside>
+
+<main class="stage" aria-label="미리보기">
+  <div id="scroller">
+    <div class="stagebar">
+      <button id="shuffle" type="button" class="btn btn-sm btn-line">다시 섞기</button>
+      <button id="undo" type="button" class="btn btn-sm btn-line" disabled>되돌리기</button>
+      <span id="pageInfo"></span>
+      <span id="fontmsg"></span>
+      <div class="btn-group btn-group-sm ms-auto viewcols" role="group" aria-label="한 줄에 보는 장수">
+        <button type="button" class="btn btn-line" data-cols="1">1장씩</button><button type="button" class="btn btn-line" data-cols="2">2장씩</button><button type="button" class="btn btn-line" data-cols="4">4장씩</button>
+      </div>
+    </div>
+    <p id="warn" class="alert alert-danger" role="status"></p>
     <div id="pages"></div>
-  </section>
-</div>
-<div class="listhead">
-  <h2>메시지 <span id="n"></span></h2>
-  <span id="sampleNote">지금은 예시 문구입니다</span>
-  <button id="clear">모두 비우기</button>
-  <button id="add">메시지 추가</button>
-</div>
-<div id="rows"></div>
+  </div>
+  <div id="pick" hidden>
+    <b id="pickName"></b>
+    <button id="pShape" type="button" class="btn btn-sm btn-light">모양</button><button id="pColor" type="button" class="btn btn-sm btn-light">색</button><button id="pFont" type="button" class="btn btn-sm btn-light">글씨체</button><button id="pSwap" type="button" class="btn btn-sm btn-light">자리 바꾸기</button><button id="pEdit" type="button" class="btn btn-sm btn-light">내용 수정</button><button id="pClose" type="button" class="btn btn-sm btn-outline-light">닫기</button>
+  </div>
 </main>
-<div id="pick" hidden>
-  <b id="pickName"></b>
-  <button id="pShape">모양</button><button id="pColor">색</button><button id="pFont">글씨체</button><button id="pSwap">자리 바꾸기</button><button id="pEdit">내용 수정</button><button id="pClose">닫기</button>
-</div>
-<script>
-{
-const $=i=>document.getElementById(i);
-const KEY='rolling-paper-v1';
-const SAMPLE={title:'지은 선배, 고마웠어요!',sub:'함께한 3년, 우리 모두의 마음을 담아',rows:[
-['민수','선배님 덕분에 첫 출근 날부터 하나도 안 무서웠어요. 모르는 거 백 번 물어봐도 백 번 다 웃으면서 알려주신 거 평생 못 잊을 것 같아요. 어디 가시든 꼭 건강하시고, 저희 잊으시면 안 돼요!'],
-['서연','점심 메뉴 고르기 장인이 떠나시다니... 이제 우리 점심은 누가 책임지나요 ㅠㅠ 새로운 곳에서도 맛있는 것만 드세요!'],
-['도윤','늘 감사했습니다. 선배님처럼 일하는 사람이 되고 싶어요.'],
-['하은','야근하던 날 말없이 책상에 올려두고 가신 따뜻한 커피 한 잔, 그날 일기에도 썼어요. 그 마음 저도 후배들에게 꼭 이어갈게요. 정말정말 감사해요.'],
-['준호','선배! 축구 약속은 유효한 겁니다. 토요일에 봐요~'],
-['유진','처음 발표하던 날 뒤에서 엄지 척 해주신 거 기억하세요? 그거 보고 안 떨고 끝까지 했어요. 선배님은 모르셨겠지만 저한테는 진짜 큰 힘이었어요. 앞으로 선배님 앞날에도 누군가 늘 엄지 척 해주길 바랄게요!'],
-['지호','꽃길만 걸으세요!'],
-['수빈','같이 웃고 같이 고생한 3년, 제 회사 생활에서 제일 반짝이던 시간이었어요. 자주 연락할게요. 답장 늦으시면 찾아갑니다.'],
-['현우','선배님이 만들어주신 정리 문서, 아직도 매일 열어봅니다. 저희 팀 보물 1호예요. 감사합니다!'],
-['예린','선배 웃음소리 안 들리면 사무실이 너무 조용할 것 같아요. 벌써 보고 싶어요!'],
-['태민','항상 먼저 인사해 주셔서 감사했습니다. 덕분에 아침마다 기분 좋게 하루를 시작했어요. 새로운 시작을 온 마음으로 응원합니다.'],
-['소희','언니라고 한 번만 불러볼게요. 언니! 진짜 많이 좋아해요. 우리 여행 가기로 한 거 꼭 지켜요.'],
-['건우','커피는 제가 살게요. 언제든 놀러 오세요.'],
-['나연','실수해서 울고 있을 때 "괜찮아, 나는 더 크게도 해봤어" 하고 웃어주셨잖아요. 그 말 덕분에 여기까지 왔어요. 선배님은 저의 첫 번째 어른이에요. 늘 행복하세요.']
-]};
-let S,view=[],sel=null,swap=null,undo=[],book=null,grid=null,dl=null;
 
-/* ---------- 난수, 색 ---------- */
-const rnd=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const TONES={
- bright:{c:['#f0483e','#ff9a1f','#f7c600','#3fae49','#2b8fe0','#8a56d8','#f0569b'],p:['#1c1c28','#1d3fa8','#6a2aa0','#b01c5a','#1a6b3a','#8a3a10']},
- pastel:{c:['#ff9eb0','#ffbf8f','#f5d565','#9ed8a2','#93c9f2','#c3a8ee','#f6a5d0'],p:['#3a3550','#3a5699','#7a4a94','#a0476a','#3b7055','#8a5a3a']},
- calm:{c:['#c26a5a','#c99a55','#b7a458','#7d9a70','#5f8aa6','#8179a3','#b3788f'],p:['#23262e','#2b4468','#4d3d66','#6e3347','#2f5243','#5a4030']}};
-const FONTS=[['Nanum Pen Script',1.2],['Gaegu',1,700],['Hi Melody',1.05],['Gamja Flower',1.02],['Poor Story',.94],['Single Day',1],['Cute Font',1.32]];
-const fstr=(f,px)=>`${f[2]||400} ${px}px "rp ${f[0]}","Malgun Gothic",cursive`;
-
-/* ---------- 손글씨 폰트: 쓰는 글자가 든 조각만 조금씩 받고, 실패하면 다시 받는다 ---------- */
-let subs=null;const got=new Map();
-async function subsets(){
- if(subs)return subs;
- const l=$('gf');for(let i=0;i<40&&!l.sheet;i++)await new Promise(r=>setTimeout(r,150));
- const a=[];
- for(const c of l.sheet.cssRules){const s=c.style;if(!s)continue;const fam=s.getPropertyValue('font-family').replace(/["']/g,''),src=s.getPropertyValue('src'),ur=s.getPropertyValue('unicode-range');
-  if(!FONTS.some(f=>f[0]===fam))continue;
-  a.push({fam,src,ur,w:s.getPropertyValue('font-weight')||'400',rs:ur.split(',').map(x=>{const[p,q]=x.trim().replace(/^U\+/i,'').split('-');return[parseInt(p,16),parseInt(q||p,16)]})})}
- return subs=a}
-async function loadFonts(text){
- const cps=[...new Set(text+' ')].map(c=>c.codePointAt(0));
- const todo=(await subsets()).filter(u=>!got.has(u)&&cps.some(c=>u.rs.some(([a,b])=>c>=a&&c<=b)));
- let bad=0;
- await Promise.all(Array.from({length:8},async()=>{for(let u;u=todo.shift();){
-  let ok=false;for(let t=0;t<4&&!ok;t++)try{const ff=new FontFace('rp '+u.fam,u.src,{weight:u.w,unicodeRange:u.ur});await ff.load();document.fonts.add(ff);got.set(u,1);ok=true}catch{await new Promise(r=>setTimeout(r,250*(t+1)))}
-  if(!ok)bad++}}));
- return bad}
-
-/* ---------- 글자 폭 ---------- */
-const mc=document.createElement('canvas').getContext('2d');
-let wc=new Map();
-const seg=self.Intl?.Segmenter?new Intl.Segmenter('ko'):null;
-const chars=s=>seg?[...seg.segment(s)].map(x=>x.segment):[...s];
-function cw(f,ch){const k=f[0]+ch;let v=wc.get(k);if(v==null){mc.font=fstr(f,100);v=mc.measureText(ch).width/100;wc.set(k,v)}return v}
-const tw=(f,s)=>chars(s).reduce((a,c)=>a+cw(f,c),0);
-
-/* ---------- 칸 모양: -1..1 좌표의 다각형 ---------- */
-const TAU=Math.PI*2;
-const ring=(n,fn)=>Array.from({length:n},(_,i)=>fn(i/n*TAU));
-const sup=(t,e)=>[Math.sign(Math.cos(t))*Math.abs(Math.cos(t))**e,Math.sign(Math.sin(t))*Math.abs(Math.sin(t))**e];
-const P={
- rr:()=>ring(96,t=>sup(t,.22)),
- rect:()=>ring(96,t=>sup(t,.08)),
- oval:()=>ring(72,t=>sup(t,.92)),
- cloud:(w,h)=>{const k=Math.max(4,Math.round((w+h)/75));return ring(k*16,t=>{const[x,y]=sup(t,.55),b=.9+.1*Math.abs(Math.sin(t*k));return[x*b,y*b]})},
- stamp:(w,h)=>{const k=Math.round((w+h)/28);return ring(k*8,t=>{const[x,y]=sup(t,.16),b=.955+.045*Math.abs(Math.sin(t*k));return[x*b,y*b]})},
- heart:()=>ring(90,t=>[Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.5)/14.5]),
- bubble:(w,h)=>{const d=Math.min(.24,44/h);const p=ring(96,t=>{const[x,y]=sup(t,.3);return[x,(y+1)*(1-d)-1]});const i=p.findIndex((q,j)=>j>24&&q[0]<-.45);p.splice(i,0,[-.42,1-2*d],[-.7,1]);return p},
- note:(w,h)=>{const a=Math.min(.35,60/w),b=Math.min(.35,60/h);return[[-1,-1],[1-a,-1],[1,-1+b],[1,1],[-1,1]]},
- cup:()=>[[-1,-.92],[-.1,-1],[.78,-.92],[.72,.2],[.6,.86],[.4,1],[-.62,1],[-.82,.86],[-.94,.2]]};
-const KINDS=[['rr','crayon'],['cloud','hatch'],['oval','rings'],['rect','film'],['rect','mark'],['heart','soft'],['bubble','crayon'],['stamp','soft'],['rect','plain'],['rr','hearts'],['note','hatch'],['cup','crayon'],['rr','dash'],['rect','double']];
-const CENTER={oval:1,heart:1,cloud:1};
-function allowed(k,w,h,len){const a=w/h;
- if(k==='heart')return a>.8&&a<1.35&&len<130&&Math.min(w,h)>170;
- if(k==='oval')return a>.72&&a<1.6&&Math.min(w,h)>140;
- if(k==='cloud')return a>.6&&a<2.2&&Math.min(w,h)>120;
- if(k==='cup')return a>.9&&a<1.8&&w>190;
- if(k==='bubble')return h>110;
- return true}
-
-/* ---------- 모양 안에 글 채우기 ---------- */
-const STEP=3;
-function scan(poly,w,h,pad){ // 가로줄마다 중심을 포함하는 안쪽 구간
- const n=Math.floor(h/STEP),L=new Float32Array(n).fill(1e4),R=new Float32Array(n).fill(-1e4);
- const mid=w*(poly.cx||0)/2;
- for(let r=0;r<n;r++){const y=-h/2+(r+.5)*STEP,xs=[];
-  if(y<-h/2+pad||y>h/2-pad)continue;
-  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if((a[1]>y)!==(b[1]>y))xs.push(a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
-  xs.sort((a,b)=>a-b);
-  for(let i=0;i+1<xs.length;i+=2)if(xs[i]<=mid&&xs[i+1]>=mid){L[r]=xs[i]+pad;R[r]=xs[i+1]-pad}}
- let mx=0,end=h;for(let r=0;r<n;r++)if(R[r]>L[r]){mx=Math.max(mx,R[r]-L[r]);end=(r+1)*STEP}
- return{L,R,n,h,mx,end}}
-function flow(sc,m,fs,off,loose){
- const f=m.f,px=fs*f[1],lh=fs*1.24,lines=[];let y=off,ok=true;
- const next=(need=fs*3.2)=>{if(!m.free)need=Math.max(need,sc.mx*.93);while(y+lh<=sc.h){let l=-1e4,r=1e4;const a=Math.floor(y/STEP),b=Math.min(sc.n-1,Math.floor((y+lh)/STEP));
-   for(let i=a;i<=b;i++){l=Math.max(l,sc.L[i]);r=Math.min(r,sc.R[i])}
-   if(m.round){const q=Math.min(-l,r);l=-q;r=q}
-   const y0=y;if(r-l>=need){y+=lh;return{x:l,w:r-l,y:y0-sc.h/2+lh*.78}}y+=Math.min(lh,STEP*2)}return null};
- const sp=cw(f,' ')*px;
- for(const para of m.text.split('\n')){
-  const ws=para.trim().split(/\s+/).filter(Boolean);
-  if(!ws.length){y+=lh*.5;continue}
-  let s=next(),cur='',c=0;if(!s)return{ok:false,lines,y};
-  const put=()=>{lines.push({...s,t:cur,tw:c});cur='';c=0;s=next();return!!s};
-  for(const w of ws){let q=tw(f,w)*px;
-   if(cur&&c+sp+q<=s.w){cur+=' '+w;c+=sp+q;continue}
-   if(cur&&!put())return{ok:false,lines,y};
-   if(q<=s.w){cur=w;c=q;continue}
-   if(!loose&&w.length<9)return{ok:false,lines,y};
-   for(const ch of chars(w)){const z=cw(f,ch)*px;if(cur&&c+z>s.w&&!put())return{ok:false,lines,y};cur+=ch;c+=z}}
-  if(cur){lines.push({...s,t:cur,tw:c});y=s.y+sc.h/2+lh*.22}}
- if(m.sign){const z=tw(f,m.sign)*px*1.12,s=next(z+2);if(!s)ok=false;else lines.push({...s,t:m.sign,tw:z,sign:1})}
- return{ok,lines,y}}
-function fit(sc,m,max){
- let lo=5,hi=max,best=null;
- for(let i=0;i<9;i++){const q=(lo+hi)/2,r=flow(sc,m,q,0);if(r.ok){best={...r,fs:q};lo=q}else hi=q}
- if(!best){const r=flow(sc,m,5,0,1);return{...r,fs:5,over:!r.ok}}
- let o=(sc.end-best.y)/2; // 남는 공간은 위아래로 나눔
- for(let i=0;i<4&&o>2;i++,o*=.6){const r=flow(sc,m,best.fs,o);if(r.ok&&r.lines.length<=best.lines.length+1){best={...r,fs:best.fs};break}}
- return best}
-
-/* ---------- 배치 ---------- */
-function split(it,r,rg,out){
- if(it.length===1){out.push({m:it[0],...r});return}
- const tot=it.reduce((a,m)=>a+m.w,0);let s=0,bi=1,bd=1e9,bs=0;const goal=tot*(.42+rg()*.16);
- for(let i=1;i<it.length;i++){s+=it[i-1].w;const d=Math.abs(s-goal);if(d<bd){bd=d;bi=i;bs=s}}
- const q=bs/tot,A=it.slice(0,bi),B=it.slice(bi);
- if(r.w>r.h*1.12){split(A,{...r,w:r.w*q},rg,out);split(B,{...r,x:r.x+r.w*q,w:r.w*(1-q)},rg,out)}
- else{split(A,{...r,h:r.h*q},rg,out);split(B,{...r,y:r.y+r.h*q,h:r.h*(1-q)},rg,out)}}
-function shapeCell(c,i,seed){
- const m=c.m,rg=rnd(seed+i*97+m.row.id*13),ang=(rg()-.5)*(c.w>c.h*2.2?.03:.065);
- const g=9,w=Math.max(40,c.w-g*2-Math.abs(ang)*c.h),h=Math.max(36,c.h-g*2-Math.abs(ang)*c.w);
- let k=(i*3+seed%KINDS.length+(m.row.sh||0))%KINDS.length,t=0;
- while(!allowed(KINDS[k][0],w,h,m.text.length)&&t++<KINDS.length)k=(k+1)%KINDS.length;
- const[pn,st]=KINDS[k],raw=P[pn](w,h);
- const ph=rg()*9,wob=pn==='rect'||pn==='rr'||pn==='oval'?2.2:1;
- const poly=raw.map(([x,y],j)=>{const u=j/raw.length*TAU;return[x*(w/2-3)+Math.sin(u*5+ph)*wob,y*(h/2-3)+Math.cos(u*4+ph)*wob]});
- if(pn==='cup')poly.cx=-.12;
- const pad=st==='film'?21:st==='hearts'?17:st==='rings'?17:st==='plain'||st==='mark'?5:12;
- const T=TONES[S.tone];
- Object.assign(c,{cx:c.x+c.w/2,cy:c.y+c.h/2,sw:w,sh:h,ang,pn,st,poly,pad,seed:seed+i*31,
-  col:T.c[(i*2+seed+(m.row.co||0))%T.c.length],col2:T.c[(i*2+3+seed+(m.row.co||0))%T.c.length],pen:T.p[(i+(seed>>3)+(m.row.co||0))%T.p.length]});
- m.round=!!CENTER[pn];m.free=m.round||pn==='cup';
- m.f=FONTS[(i*2+seed+(m.row.ft||0))%FONTS.length];
- return c}
-function layPage(rows,area,seed){
- const it=rows.map((row,i)=>({row,text:row.text.trim()||' ',sign:row.name.trim()?(i%3===1?'From. ':'- ')+row.name.trim():'',w:45+row.text.length}));
- let cells;
- for(let k=0;k<6;k++){
-  cells=[];split(it,area,rnd(seed+5),cells);
-  cells.forEach((c,i)=>{shapeCell(c,i,seed);c.t=fit(scan(c.poly,c.sw,c.sh,c.pad),c.m,42)});
-  if(k===5)break;
-  const lg=cells.reduce((a,c)=>a+Math.log(c.t.fs),0)/cells.length;
-  cells.forEach(c=>c.m.w*=Math.exp((lg-Math.log(c.t.fs))*1.15));
-  const av=it.reduce((a,m)=>a+m.w,0)/it.length;it.forEach(m=>m.w=Math.max(m.w,av*.3))}
- return cells}
-const dims=()=>S.paper[2]==='l'?[1414,1000]:[1000,1414];
-const minFs=()=>S.paper[1]==='3'?11.5:15.5;
-function headH(){return(S.title.trim()?S.paper[2]==='l'?128:150:18)+(S.sub.trim()?44:0)}
-function layout(){
- const rows=S.rows.filter(r=>r.name.trim()||r.text.trim()).sort((a,b)=>a.k-b.k),[W,H]=dims(),hh=headH();
- const area={x:30,y:hh+16,w:W-60,h:H-hh-46},n=rows.length;
- if(!n)return[[]];
- const make=p=>{const tot=rows.reduce((a,r)=>a+45+r.text.length,0),gs=[];let i=0,s=0;
-  for(let g=0;g<p;g++){const G=[];while(i<n&&(n-i)>(p-g-1)&&(!G.length||g===p-1||s+(45+rows[i].text.length)/2<tot*(g+1)/p)){G.push(rows[i]);s+=45+rows[i].text.length;i++}gs.push(G)}
-  return gs.map((G,g)=>layPage(G,area,S.seed%9973+g*17))};
- if(+S.count)return make(Math.min(+S.count,n));
- let p=Math.max(1,Math.floor(rows.reduce((a,r)=>a+30+r.text.length,0)*minFs()**2*1.0/(area.w*area.h))),r;
- for(;;p++){r=make(Math.min(p,n));if(p>=n||p>=40||r.every(c=>c.every(x=>x.t.fs>=minFs())))return r}}
-
-/* ---------- 그리기 ---------- */
-function trace(x,p,j=0,rg){x.beginPath();p.forEach(([a,b],i)=>{const q=j?[a+(rg()-.5)*j,b+(rg()-.5)*j]:[a,b];i?x.lineTo(...q):x.moveTo(...q)});x.closePath()}
-const grow=(p,w,h,d)=>p.map(([a,b])=>[a*(1+2*d/w),b*(1+2*d/h)]);
-function crayon(x,p,col,lw,rg){x.strokeStyle=col;x.lineJoin='round';
- x.globalAlpha=.55;x.lineWidth=lw;trace(x,p,1,rg);x.stroke();
- x.globalAlpha=.5;x.lineWidth=lw*.45;for(let i=0;i<3;i++){const o=(i-1)*lw*.4;x.save();x.translate(o,-o*.6);trace(x,p,2,rg);x.stroke();x.restore()}x.globalAlpha=1}
-function hatch(x,p,w,h,col,rg,a=.3){x.save();trace(x,p);x.clip();x.fillStyle=col;x.globalAlpha=a*.55;x.fill();x.strokeStyle=col;x.globalAlpha=a*.7;x.lineWidth=5;
- for(let i=-w/2-h;i<w/2;i+=8){x.beginPath();x.moveTo(i+rg()*5,h/2);x.quadraticCurveTo(i+h/2+rg()*7,rg()*10,i+h+rg()*5,-h/2);x.stroke()}x.restore()}
-function heart(x,cx,cy,s,col,fill=1){x.save();x.translate(cx,cy);x.beginPath();x.moveTo(0,s*.9);x.bezierCurveTo(-s*1.5,-s*.1,-s*.8,-s*1.1,0,-s*.35);x.bezierCurveTo(s*.8,-s*1.1,s*1.5,-s*.1,0,s*.9);x.lineJoin='round';x.lineWidth=Math.max(1.6,s*.16);x.strokeStyle=x.fillStyle=col;if(fill){x.globalAlpha=.75;x.fill();x.globalAlpha=1}x.stroke();x.restore()}
-function star(x,cx,cy,s,col){x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?s*.48:s;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath();x.lineJoin='round';x.fillStyle=x.strokeStyle=col;x.lineWidth=2.4;x.globalAlpha=.35;x.fill();x.globalAlpha=1;x.stroke()}
-function flower(x,cx,cy,s,col,mid){x.fillStyle=col;x.globalAlpha=.7;for(let i=0;i<5;i++){const a=i*TAU/5;x.beginPath();x.arc(cx+Math.cos(a)*s*.55,cy+Math.sin(a)*s*.55,s*.42,0,TAU);x.fill()}x.globalAlpha=1;x.fillStyle=mid;x.beginPath();x.arc(cx,cy,s*.32,0,TAU);x.fill()}
-function smile(x,cx,cy,s,col){x.strokeStyle=x.fillStyle=col;x.lineWidth=2.4;x.lineCap='round';x.beginPath();x.arc(cx,cy,s,0,TAU);x.stroke();x.beginPath();x.arc(cx,cy+s*.05,s*.55,.25,Math.PI-.25);x.stroke();for(const d of[-1,1]){x.beginPath();x.arc(cx+d*s*.35,cy-s*.25,s*.1,0,TAU);x.fill()}}
-function doodle(x,cx,cy,s,rg,T){const c=T.c[rg()*T.c.length|0],k=rg()*4|0;k===0?heart(x,cx,cy,s*.8,c):k===1?star(x,cx,cy,s,c):k===2?flower(x,cx,cy,s,c,'#fff3b0'):smile(x,cx,cy,s*.85,T.p[rg()*T.p.length|0])}
-function walk(p,d,fn){let rest=d/2,i=0;for(;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);let t=rest;while(t<l){fn(a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l);t+=d}rest=t-l}}
-function drawCell(x,c,T){
- const rg=rnd(c.seed),{poly:p,sw:w,sh:h,col,col2,pen,st,pn,t,m}=c;
- x.save();x.translate(c.cx,c.cy);x.rotate(c.ang);
- if(pn==='oval'||pn==='heart'){const s=Math.min(15,Math.min(w,h)*.07);for(const[a,b]of pn==='heart'?[[-1,1],[1,1]]:[[-1,-1],[1,-1],[1,1],[-1,1]])if(rg()<.8)doodle(x,a*(w/2-s),b*(h/2-s),s,rg,T)}
- if(st==='crayon'){if(pn==='cup'){const hd=ring(30,q=>[w*.4+Math.cos(q)*w*.085,-h*.12+Math.sin(q)*h*.24]);crayon(x,hd,col,8,rg)}x.fillStyle='#fff';trace(x,p);x.fill();if(c.seed%2)hatch(x,p,w,h,col,rg,.12);crayon(x,p,col,8,rg)}
- if(st==='hatch'){hatch(x,p,w,h,col,rg);crayon(x,p,col,4,rg)}
- if(st==='rings'){crayon(x,p,col,6,rg);crayon(x,grow(p,w,h,-8),col2,3.5,rg)}
- if(st==='soft'){hatch(x,p,w,h,col,rg,.26);crayon(x,p,col,pn==='heart'?8:3.5,rg)}
- if(st==='double'){x.strokeStyle=col;x.lineWidth=2.4;for(let i=0;i<3;i++){trace(x,grow(p,w,h,-i*2.5),4,rnd(c.seed+i));x.stroke()}}
- if(st==='dash'){x.strokeStyle=col;x.lineWidth=4.5;x.lineCap='round';x.setLineDash([13,10]);trace(x,p);x.stroke();x.setLineDash([])}
- if(st==='hearts'){x.strokeStyle=col;x.globalAlpha=.4;x.lineWidth=2;const q=grow(p,w,h,-5);trace(x,q);x.stroke();x.globalAlpha=1;let i=0;walk(q,27,(a,b)=>heart(x,a,b,7,i++%2?col:col2))}
- if(st==='film'){x.fillStyle='#25252d';trace(x,p);x.fill();x.fillStyle='#fff';trace(x,grow(p,w,h,-14));x.fill();walk(grow(p,w,h,-6),17,(a,b)=>x.fillRect(a-3.5,b-3.5,7,7))}
- if(st==='mark'){x.fillStyle=col;x.globalAlpha=.3;for(const l of t.lines)if(!l.sign){const o=rg()*3;x.fillRect(l.x-3+o,l.y-t.fs*.72,l.tw+7,t.fs*.92)}x.globalAlpha=1}
- if(st==='plain'){x.strokeStyle=col;x.lineWidth=1.4;x.globalAlpha=.7;for(const l of t.lines){x.beginPath();x.moveTo(l.x,l.y+t.fs*.27);x.lineTo(l.x+l.w,l.y+t.fs*.27+rg()*1.5);x.stroke()}x.globalAlpha=1}
- x.fillStyle=pen;x.textBaseline='alphabetic';x.textAlign='left';
- for(const l of t.lines){const px=t.fs*m.f[1]*(l.sign?1.12:1);x.font=fstr(m.f,px);const free=l.w-l.tw;
-  const px0=l.x+(CENTER[pn]?free/2:l.sign?free:Math.min(free,rg()*3));
-  if(l.sign){x.strokeStyle=pen;x.lineWidth=t.fs*.035;x.strokeText(l.t,px0,l.y)}
-  x.fillText(l.t,px0,l.y)}
- x.restore()}
-const TF=['Gamja Flower',1];
-function drawHead(x,W,T,rg){
- let y=22;const title=S.title.trim(),sub=S.sub.trim(),bh=S.paper[2]==='l'?112:132;
- if(title){
-  const one=tw(TF,title);let ls=[title],size=Math.min(bh*.86,(W-250)/one);
-  if(size<58){let b=null;[...title].forEach((c,i)=>{if(c===' '){const v=Math.max(tw(TF,title.slice(0,i)),tw(TF,title.slice(i+1)));if(!b||v<b.v)b={i,v}}});
-   if(b){const z=Math.min(bh*.47,(W-250)/b.v);if(z>size){ls=[title.slice(0,b.i),title.slice(b.i+1)];size=z}}}
-  let wide=0;
-  const lh=size*1.02,y0=y+bh/2-(ls.length-1)*lh/2+size*.33;
-  const G=[];ls.forEach((l,li)=>{const lw=tw(TF,l)*size;wide=Math.max(wide,lw);let cx=W/2-lw/2;for(const ch of chars(l)){const q=cw(TF,ch)*size;G.push([ch,cx+q/2,y0+li*lh+(rg()-.5)*size*.08,(rg()-.5)*.13]);cx+=q}});
-  x.font=fstr(TF,size);x.textAlign='center';x.lineJoin='round';
-  const pass=fn=>G.forEach(([ch,a,b,r],i)=>{x.save();x.translate(a,b);x.rotate(r);fn(ch,i);x.restore()});
-  pass(ch=>{x.strokeStyle=T.c[2];x.lineWidth=size*.4;x.strokeText(ch,0,0)});
-  pass(ch=>{x.strokeStyle='#fff';x.lineWidth=size*.25;x.strokeText(ch,0,0)});
-  pass((ch,i)=>{x.strokeStyle='#23232f';x.lineWidth=size*.12;x.strokeText(ch,0,0);x.fillStyle=T.c[i%T.c.length];x.fillText(ch,0,0)});
-  const e=wide/2+size*.35,my=y+bh/2;
-  if(W/2-e>70)for(const d of[-1,1]){const mx=W/2+d*(e+(W/2-e-30)/2);heart(x,mx,my-14,19,T.c[d<0?0:6]);const far=Math.min(44,(W/2-e-40)/2);star(x,mx+d*far,my+26,13,T.c[4]);if(far>30)flower(x,mx-d*far*.6,my+34,14,T.c[1],'#fff3b0')}
-  y+=bh}
- if(sub){const f=FONTS[1],s=Math.min(32,(W-130)/tw(f,sub)),q=tw(f,sub)*s,yy=y+30;
-  x.fillStyle=T.c[6];x.globalAlpha=.28;x.fillRect(W/2-q/2-10,yy-s*.42,q+20,s*.55);x.globalAlpha=1;
-  x.font=fstr(f,s);x.textAlign='center';x.fillStyle='#23232f';x.fillText(sub,W/2,yy)}}
-function drawPage(cv,cells,i,scale){
- const[W,H]=dims();cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);
- const x=cv.getContext('2d'),T=TONES[S.tone],rg=rnd(S.seed+i*7);
- x.fillStyle='#fffefb';x.fillRect(0,0,cv.width,cv.height);x.scale(cv.width/W,cv.height/H);
- const b=ring(140,t=>{const[a,c]=sup(t,.07);return[W/2+a*(W/2-15)+Math.sin(t*9)*2.5,H/2+c*(H/2-15)+Math.cos(t*11)*2.5]});
- crayon(x,b,T.c[(i*3+2)%T.c.length],9,rg);
- drawHead(x,W,T,rg);cells.forEach(c=>drawCell(x,c,T))}
-
-/* ---------- 화면 ---------- */
-let job=0;
-async function render(){
- const me=++job,all=S.title+S.sub+'From. -'+S.rows.map(r=>r.name+r.text).join('');
- const uniq=[...new Set(all)].join('');
- const wait=$('fontmsg'),tmr=setTimeout(()=>{if(me===job)wait.textContent='손글씨를 불러오는 중입니다.'},400);
- let bad=0;try{bad=await loadFonts(uniq)}catch{bad=1}
- clearTimeout(tmr);if(me!==job)return;
- wait.textContent=bad?'일부 손글씨를 불러오지 못해 기본 글꼴로 보입니다. 새로고침해 주세요.':'';
- wc=new Map();view=layout();paint();
- const flat=view.flat(),over=flat.filter(c=>c.t.over),small=flat.filter(c=>!c.t.over&&c.t.fs<minFs()*.8),nm=a=>a.slice(0,3).map(c=>c.m.row.name||'이름 없음').join(', ')+(a.length>3?` 외 ${a.length-3}명`:'');
- $('warn').textContent=over.length?`글이 다 들어가지 못했습니다: ${nm(over)}. 장수를 늘려 주세요.`:small.length?`글씨가 작습니다: ${nm(small)}. 장수를 늘리거나 A3로 바꿔 주세요.`:'';
-}
-function paint(){
- const box=$('pages');while(box.children.length>view.length)box.lastChild.remove();
- view.forEach((cells,i)=>{let cv=box.children[i];if(!cv){cv=document.createElement('canvas');cv.setAttribute('role','img');box.append(cv);cv.onclick=e=>hit(e,i)}
-  cv.setAttribute('aria-label',`롤링페이퍼 ${i+1}장, 메시지 ${cells.length}개`);
-  drawPage(cv,cells,i,view.length>6?1.2:1.7);
-  const c=cells.find(c=>c.m.row.id===sel);if(c){const x=cv.getContext('2d');x.save();x.translate(c.cx,c.cy);x.rotate(c.ang);x.strokeStyle='#2f6bff';x.lineWidth=3;x.setLineDash([8,6]);x.strokeRect(-c.sw/2-4,-c.sh/2-4,c.sw+8,c.sh+8);x.restore()}})}
-function hit(e,i){const b=e.currentTarget.getBoundingClientRect(),[W,H]=dims(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
- const c=view[i].find(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
- if(swap!=null&&c&&c.m.row.id!==swap){keep();const a=S.rows.find(r=>r.id===swap),q=a.k;a.k=c.m.row.k;c.m.row.k=q;swap=null;changed();pick(a.id);return}
- pick(c?c.m.row.id:null)}
-function pick(id){sel=id;swap=null;const r=S.rows.find(r=>r.id===id);$('pick').hidden=!r;if(r)$('pickName').textContent=r.name||'이름 없음';
- document.querySelectorAll('.row').forEach(e=>e.classList.toggle('on',e.dataset.id===String(id)));if(view.length)paint()}
-let tm;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-function changed(slow){save();clearTimeout(tm);tm=setTimeout(render,slow?350:0);head()}
-function keep(){undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();$('undo').disabled=false}
-function head(){$('n').textContent=S.rows.length+'개';$('sampleNote').hidden=!S.sample}
-const mk=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-function list(){
- $('rows').replaceChildren(...S.rows.map(r=>{
-  const a=mk('input',{id:'n'+r.id,value:r.name,placeholder:'이름',ariaLabel:'이름'}),b=mk('textarea',{id:'t'+r.id,value:r.text,rows:3,placeholder:'내용',ariaLabel:'내용'});
-  let kept=0;a.onfocus=b.onfocus=()=>kept=0;
-  a.oninput=b.oninput=()=>{if(!kept){keep();kept=1}r.name=a.value;r.text=b.value;S.sample=false;changed(1)};
-  const st=mk('button',{type:'button',textContent:'꾸미기'}),x=mk('button',{type:'button',textContent:'삭제'});
-  st.onclick=()=>{pick(r.id);const i=view.findIndex(p=>p.some(c=>c.m.row.id===r.id));$('pages').children[i]?.scrollIntoView({block:'nearest'})};
-  x.onclick=()=>{keep();S.rows=S.rows.filter(q=>q!==r);if(sel===r.id)pick(null);list();changed()};
-  const d=mk('div',{className:'row'},mk('div',{},a,st,x),b);d.dataset.id=r.id;return d}));head()}
-function fields(){for(const k of['title','sub','paper','count','tone'])$(k).value=S[k]}
-let uid=1;const newRow=(name,text)=>({id:uid++,name,text,k:Math.random()});
-function setRows(a){keep();S.rows=a.map(([n,t])=>newRow(n,t));S.sample=false;sel=null;$('pick').hidden=true;list();changed()}
-
-/* ---------- 엑셀 ---------- */
-const libs={};
-const lib=(u,ok)=>ok()?Promise.resolve():libs[u]??=new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>{delete libs[u];j(Error('필요한 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'))};document.head.append(s)});
-function dsv(t,d){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&!c)q=true;else if(h===d){r.push(c);c=''}else if(h==='\n'){r.push(c);R.push(r);r=[];c=''}else if(h!=='\r')c+=h}if(c||r.length){r.push(c);R.push(r)}return R}
-const NAME=/이름|성명|닉네임|멤버|보내는|보낸|작성자|직원|name|from/i,TEXT=/내용|메시지|메세지|편지|한마디|하고\s*싶은|글|문구|message|text/i;
-function useGrid(g,where){
- grid=g.map(r=>Array.from(r,c=>String(c??'').trim())).filter(r=>r.some(Boolean));
- if(!grid.length){$('msg').textContent='읽을 내용이 없습니다.';return}
- const n=Math.max(...grid.map(r=>r.length));let hr=-1,a=-1,b=-1;
- for(let i=0;i<Math.min(10,grid.length)&&hr<0;i++){const s=grid[i].map(c=>c.length<=20?c:'');const p=s.findIndex(c=>NAME.test(c)),q=s.findIndex((c,j)=>j!==p&&TEXT.test(c));if(p>=0&&q>=0){hr=i;a=p;b=q}}
- const avg=j=>grid.reduce((s,r)=>s+(r[j]||'').length,0),dig=j=>grid.filter(r=>/^\d*$/.test(r[j]||'')).length>grid.length*.6;
- if(hr<0){const js=[...Array(n).keys()];b=js.reduce((m,j)=>avg(j)>avg(m)?j:m,0);a=js.find(j=>j!==b&&!dig(j)&&avg(j)>0)??-1}
- grid.hr=hr;
- const opt=j=>new Option((hr>=0&&grid[hr][j])||`${j+1}번째 열`,j);
- $('cName').replaceChildren(new Option('없음',-1),...[...Array(n).keys()].map(opt));$('cText').replaceChildren(...[...Array(n).keys()].map(opt));
- $('cName').value=a;$('cText').value=b;$('colpick').hidden=false;$('sheetL').hidden=!(book&&book.SheetNames.length>1);
- apply(where)}
-function apply(where=''){const a=+$('cName').value,b=+$('cText').value;
- const rows=grid.slice(grid.hr+1).map(r=>[a<0?'':r[a]||'',r[b]||'']).filter(r=>r[1]);
- const blank=grid.length-grid.hr-1-rows.length;
- if(!rows.length){$('msg').textContent='선택한 내용 열이 비어 있습니다.';return}
- setRows(rows);$('msg').textContent=`${where}메시지 ${rows.length}개를 불러왔습니다.`+(blank?` 내용이 빈 ${blank}줄은 뺐습니다.`:'')}
-const sheetGrid=()=>XLSX.utils.sheet_to_json(book.Sheets[$('sheet').value],{header:1,raw:false,defval:''});
-async function readFile(f){if(!f)return;$('msg').textContent='파일을 읽는 중입니다.';
- try{const buf=await f.arrayBuffer();book=null;
-  if(/\.(csv|tsv|txt)$/i.test(f.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{t=new TextDecoder('euc-kr').decode(buf)}
-   t=t.replace(/^\ufeff/,'');useGrid(dsv(t,t.split('\n')[0].includes('\t')?'\t':','),'');return}
-  await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>self.XLSX);
-  book=XLSX.read(buf,{type:'array'});
-  $('sheet').replaceChildren(...book.SheetNames.map(n=>new Option(n,n)));
-  $('sheet').value=book.SheetNames.find(n=>book.Sheets[n]['!ref'])||book.SheetNames[0];useGrid(sheetGrid(),'')
- }catch(e){$('msg').textContent='파일을 읽지 못했습니다. '+(e.message||'')}}
-
-/* ---------- 저장 ---------- */
-const local=location.protocol==='file:';
-async function out(name,blob){
- if(dl){await dl.save({filename:name,data:blob});return}
- const a=mk('a',{href:URL.createObjectURL(blob),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
-const fname=()=>(S.title.trim()||'롤링페이퍼').replace(/[\\/:*?"<>|.!]/g,'').trim().slice(0,40)||'롤링페이퍼';
-const big=(i)=>{const cv=document.createElement('canvas');drawPage(cv,view[i],i,3.25);return cv};
-const blobOf=(cv,t,q)=>new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(Error('이미지를 만들지 못했습니다.')),t,q));
-async function saving(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent='만드는 중';await new Promise(r=>setTimeout(r,30));
- try{clearTimeout(tm);await render();await fn();$('msg').textContent='저장 파일을 만들었습니다.'}catch(e){$('msg').textContent=/declin|cancel|denied/i.test((e.code||'')+e.message)?'저장을 취소했습니다.':'저장하지 못했습니다. '+(e.message||'')}
- btn.disabled=false;btn.textContent=t}
-$('png').onclick=e=>saving(e.currentTarget,async()=>{for(let i=0;i<view.length;i++)await out(fname()+(view.length>1?`_${i+1}`:'')+'.png',await blobOf(big(i),'image/png'))});
-$('pdf').onclick=e=>saving(e.currentTarget,async()=>{
- await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>self.jspdf);
- const o={unit:'mm',format:S.paper.slice(0,2).toLowerCase(),orientation:S.paper[2]},d=new jspdf.jsPDF(o);
- for(let i=0;i<view.length;i++){if(i)d.addPage(o.format,o.orientation);d.addImage(big(i).toDataURL('image/jpeg',.93),'JPEG',0,0,d.internal.pageSize.getWidth(),d.internal.pageSize.getHeight())}
- await out(fname()+'.pdf',d.output('blob'))});
-
-/* ---------- 이벤트 ---------- */
-for(const k of['title','sub'])$(k).oninput=e=>{S[k]=e.target.value;changed(1)};
-for(const k of['paper','count','tone'])$(k).onchange=e=>{keep();S[k]=e.target.value;changed()};
-$('file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
-for(const t of['dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')readFile(e.dataTransfer.files[0])});
-$('paste').oninput=e=>{const v=e.target.value;if(!v.trim())return;if(e.inputType&&e.inputType!=='insertFromPaste')return;book=null;useGrid(dsv(v,'\t'),'');e.target.value=''};
-$('sheet').onchange=()=>useGrid(sheetGrid(),'');$('cName').onchange=$('cText').onchange=()=>apply();
-$('shuffle').onclick=()=>{keep();S.seed=Math.random()*1e6|0;S.rows.forEach(r=>r.k=Math.random());changed()};
-$('undo').onclick=()=>{const u=undo.pop();if(u){S=JSON.parse(u);$('undo').disabled=!undo.length;$('msg').textContent='';$('colpick').hidden=true;fields();pick(null);list();changed()}};
-$('clear').onclick=()=>{keep();S.rows=[];S.sample=false;pick(null);list();changed()};
-$('add').onclick=()=>{keep();const r=newRow('','');S.rows.push(r);list();changed();$('n'+r.id).focus()};
-const bump=k=>()=>{const r=S.rows.find(r=>r.id===sel);if(!r)return;keep();const sig=()=>{const c=view.flat().find(c=>c.m.row===r);return c&&c.pn+c.st};
- const was=sig();let i=0;do{r[k]=(r[k]||0)+1;if(k!=='sh')break;view=layout()}while(sig()===was&&++i<14);changed()};
-$('pShape').onclick=bump('sh');$('pColor').onclick=bump('co');$('pFont').onclick=bump('ft');
-$('pSwap').onclick=()=>{swap=sel;$('pickName').textContent='바꿀 자리를 누르세요'};
-$('pEdit').onclick=()=>{const e=$('t'+sel);e?.focus();e?.scrollIntoView({block:'center'})};
-$('pClose').onclick=()=>pick(null);
-addEventListener('keydown',e=>{if(e.key==='Escape')pick(null)});
-
-function start(d){
- let v=d&&d.rows?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
- const r=rnd(11);
- S=v&&Array.isArray(v.rows)?v:{title:SAMPLE.title,sub:SAMPLE.sub,paper:'A4p',count:'0',tone:'bright',seed:4,sample:true,rows:SAMPLE.rows.map(([n,t],i)=>({id:i+1,name:n,text:t,k:r()}))};
- uid=Math.max(0,...S.rows.map(r=>r.id))+1;fields();list();render()}
-const hot=self.claude?.hot;hot?.snapshot?.(()=>S);
-hot?.ready?hot.ready(start):start(hot?.data);
-self.claude?.use?.('downloads').then(d=>{dl=d;if(!d&&!local){$('png').disabled=$('pdf').disabled=true;$('msg').textContent='이 화면에서는 파일 저장을 쓸 수 없습니다. claude.ai에 로그인해 열어 주세요.'}});
-}
-</script>
+<section id="sheet" aria-label="데이터 표">
+  <div id="grip" role="separator" aria-orientation="horizontal" aria-label="표 높이 조절" tabindex="0"></div>
+  <div class="sheetbar">
+    <h2>데이터</h2>
+    <span id="n"></span>
+    <span id="sampleNote" class="badge text-bg-warning">예시 문구</span>
+    <input id="find" type="search" class="form-control form-control-sm" placeholder="이름, 내용 찾기" aria-label="표에서 찾기">
+    <label class="form-check form-switch"><input id="headOn" type="checkbox" class="form-check-input" role="switch"> 첫 줄은 제목</label>
+    <div class="end">
+      <button id="add" type="button" class="btn btn-sm btn-line">행 추가</button>
+      <button id="clear" type="button" class="btn btn-sm btn-line">모두 비우기</button>
+      <button id="fold" type="button" class="btn btn-sm btn-line" aria-expanded="true">접기</button>
+    </div>
+  </div>
+  <div id="gridbox" tabindex="0" aria-label="데이터 칸. 화살표로 이동, Enter로 수정">
+    <table id="grid"><colgroup id="cols"></colgroup><thead><tr id="hr"></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+  <ul id="tabs" class="nav nav-tabs" hidden></ul>
+</section>
+<script src="engine.js?v=2"></script>
+<script src="sheet.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
